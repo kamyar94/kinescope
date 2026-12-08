@@ -1,0 +1,13 @@
+{
+  "port": 8470,
+  "project": "C:\\path\\to\\konstruct\\Quest3",
+  "bridge": "http://127.0.0.1:18500",
+  "cameras": "http://127.0.0.1:8444",
+  "skeletons": "http://127.0.0.1:8452",
+  "devices": "http://127.0.0.1:8453",
+  "pose_python": "D:\\Caches\\Python\\xre-pose-quest3\\Scripts\\python.exe",
+  "model_python": "D:\\Caches\\venvs\\instanthmr_quest3\\Scripts\\python.exe",
+  "peqcufa": "user@gpu-host",
+  "peqcufa_stop": "E:\\XRE_InstantHMR_Quest3\\app\\peqcufa_stop.cmd",
+  "lease_by": "kinesync"
+}

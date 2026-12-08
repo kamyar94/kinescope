@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kinesync</title>
+<meta name="description" content="Run, watch and calibrate the lift trainer's body tracking: Kinect, cameras and headset.">
+<meta name="theme-color" content="#121921">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="/app.css">
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+               "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img src="/icons/icon.svg" alt="" width="26" height="26">Kinesync</div>
+  <nav class="tabs" aria-label="Pages">
+    <button data-tab="setup" class="on">Setup</button>
+    <button data-tab="feeds">Camera feeds</button>
+    <button data-tab="views">Multiple views</button>
+    <button data-tab="posture">Posture</button>
+    <button data-tab="calibration">Calibration</button>
+    <button data-tab="presentation">Presentation</button>
+  </nav>
+  <div class="live" id="live" aria-live="polite"></div>
+</header>
+
+<main id="main">
+  <section id="tab-setup" class="tab">
+    <div class="toolbar">
+      <h1>Tracking parts</h1>
+      <div class="right">
+        <button class="primary" id="startAll">Start all</button>
+        <button id="stopAll">Stop all</button>
+      </div>
+    </div>
+    <div class="parts" id="parts"></div>
+    <div class="cards">
+      <div class="panel"><h2>Kinect sensor</h2><p id="sensorLine">–</p>
+        <div class="knobrow" style="margin-top:10px"><button class="small" id="sensorOn">Turn on</button><button class="small" id="sensorOff">Turn off</button></div></div>
+      <div class="panel"><h2>Bodies</h2><p id="bodyLine">–</p></div>
+      <div class="panel"><h2>Headset</h2><p id="vrLine">–</p></div>
+      <div class="panel"><h2>Kinect floor</h2><p id="floorLine">–</p></div>
+    </div>
+  </section>
+
+  <section id="tab-feeds" class="tab" hidden>
+    <div class="toolbar">
+      <h1>Camera feeds</h1>
+      <label class="field">Body <select id="feedBody" class="small"></select></label>
+      <div class="right key">
+        <span><i style="background:var(--kinect)"></i>Kinect</span><span><i style="background:var(--cams)"></i>cameras</span>
+        <span><i style="background:var(--vr)"></i>headset</span>
+      </div>
+    </div>
+    <p class="lede">Each camera's picture with the body the model finds in it, the room from the camera's place, and the two laid over each other. The phones stay on while this page is open.</p>
+    <div class="feeds">
+      <div class="view free" id="freeView">
+        <div class="over tl muted">Room: drag to turn, scroll to zoom. The box is the Kinect; each camera is drawn where it is placed.</div>
+        <div class="note" id="freeNote">Loading the 3D views…</div>
+      </div>
+      <div class="camrows" id="camRows"><p class="muted" id="camEmpty">No camera is connected. Start the camera service and open the camera page on the phones.</p></div>
+    </div>
+  </section>
+
+  <section id="tab-views" class="tab" hidden>
+    <div class="toolbar">
+      <h1>Multiple views</h1>
+      <label class="field">Subject <select id="subject" class="small"><option value="">Live</option></select></label>
+      <div class="right">
+        <span class="key"><span><i style="background:var(--kinect)"></i>Kinect</span><span><i style="background:var(--cams)"></i>cameras</span>
+          <span><i style="background:var(--vr)"></i>headset</span><span><i style="background:var(--comb)"></i>combined</span></span>
+        <label class="field">Size <input type="range" id="viewSize" min="200" max="720" step="20" aria-label="Size of the views"></label>
+        <div class="addwrap"><button class="primary" id="addView" aria-haspopup="true" aria-expanded="false">Add a view</button>
+          <div class="addmenu" id="addMenu" hidden>
+            <button data-add="fused"><b>A fused body</b><small>pick its sources and tune the fusion with sliders</small></button>
+            <button data-add="feed"><b>A camera feed</b><small>a camera's picture with the model's body, the room from its place, or both</small></button>
+          </div></div>
+      </div>
+    </div>
+    <p class="lede" id="viewsLine">The six bodies the service fuses, side by side, and views of your own: pick their sources and tune the fusion with the sliders; the service fuses them live with those settings.</p>
+    <div class="vgrid" id="vgrid"></div>
+  </section>
+
+  <section id="tab-posture" class="tab" hidden>
+    <div class="toolbar">
+      <h1>Posture</h1>
+      <label class="field">Body <select id="postureBody" class="small"></select></label>
+      <label class="switch"><input type="checkbox" id="mirror" checked> Mirror the front view</label>
+    </div>
+    <div class="posture">
+      <div class="flat">
+        <div class="view"><canvas id="frontCanvas"></canvas><div class="over tl muted">Front</div><div class="note" id="postureNote"></div></div>
+        <div class="view"><canvas id="sideCanvas"></canvas><div class="over tl muted">Side (the person facing right)</div></div>
+      </div>
+      <div class="panel">
+        <div class="tablewrap"><table>
+          <thead><tr><th>Joint angle</th><th class="num">Left</th><th class="num">Right</th></tr></thead>
+          <tbody id="angleRows"></tbody>
+        </table></div>
+        <div class="key" style="margin-top:12px">
+          <span><b class="chip good" style="display:inline-block;vertical-align:-1px;margin-right:5px"></b>Lowest REBA band</span>
+          <span><b class="chip warn" style="display:inline-block;vertical-align:-1px;margin-right:5px"></b>Middle band</span>
+          <span><b class="chip bad" style="display:inline-block;vertical-align:-1px;margin-right:5px"></b>Highest band</span>
+          <span><b class="chip neutral" style="display:inline-block;vertical-align:-1px;margin-right:5px"></b>No REBA band</span>
+          <span>– joint not seen</span>
+        </div>
+        <p class="fine" style="margin-top:12px">Colour bands follow the REBA segment scores (Hignett and McAtamney, 2000): trunk 20° and 60°, neck 20° or extension, upper arm 45° and 90°, elbow outside 60 to 100°, knee 30° and 60°. REBA adds a point for trunk twist, side bend and arm abduction without giving a number, so they are flagged above 10°, 10° and 20°. Angles come from the chosen body; they are not a full REBA score (no load, coupling or activity terms).</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-calibration" class="tab" hidden>
+    <div class="toolbar"><h1>Calibration</h1></div>
+    <ol class="steps">
+      <li class="step panel">
+        <div class="step-head">
+          <div><h2>Board</h2><p class="muted">Lay the large board flat on the floor where every camera sees all of it, then read it. This gives each camera's lens, height and tilt, places every camera in the Kinect's space through the board, and shows which cameras moved since the last reading.</p></div>
+          <button class="primary" id="boardRun">Read the board</button>
+        </div>
+        <div id="boardOut"></div>
+      </li>
+      <li class="step panel">
+        <div class="step-head">
+          <div><h2>Cameras in the Kinect's space</h2><p class="muted" id="placeHint">Cameras read by the board are placed from it. Their size is then refined from still moments: stand at the cameras' spot, facing the Kinect, and hold still for a few seconds, three or four times. The phones stay on while this page is open.</p></div>
+          <button id="placeAll">Place all again</button>
+        </div>
+        <div id="placeRows" class="rows"></div>
+      </li>
+      <li class="step panel">
+        <div class="step-head">
+          <div><h2>Headset</h2><p class="muted"><span id="vrStep">–</span> The room is set again by itself whenever the cameras read the board again.</p></div>
+          <button id="placeVr">Place the headset again</button>
+        </div>
+      </li>
+      <li class="step panel">
+        <div class="step-head">
+          <div><h2>Kinect in the room</h2><p class="muted"><span id="floorStep">–</span> The Kinect itself is calibrated in the headset, with Calibrate Kinect on the trainer's home page.</p></div>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <section id="tab-presentation" class="tab" hidden>
+    <div class="toolbar">
+      <h1>Presentation</h1>
+      <div class="right">
+        <button class="primary" id="rigStart">Start presentation</button>
+        <button id="rigStop">Stop presentation</button>
+        <button id="rigPage">Status page</button>
+      </div>
+    </div>
+    <p class="lede">Runs the camera skeletons and the trainer's voice on another GPU computer for the presentation, with this laptop, that computer and the phones on one network (such as this laptop's Mobile Hotspot) and the Kinect on this laptop's cable. Start presentation finds the computer, starts every part and opens the status page; Stop presentation keeps the placements and stops the parts, and Kinesync stays open.</p>
+    <div class="rig-banner" id="rigBanner" role="status">Reading the presentation kit…</div>
+    <div class="rig">
+      <div class="panel rig-phones"><h2>Phones</h2>
+        <p class="muted">Join the same network, open this address and press Start camera.</p>
+        <div class="rig-phone waiting" id="rigPhone">Shown when the presentation runs</div>
+        <div class="rig-qr" id="rigQr" hidden></div>
+        <div class="rows" id="rigPhoneList"></div>
+      </div>
+      <div class="panel"><h2>Services</h2><div class="rows" id="rigServices"></div><p class="muted rig-said" id="rigSaid"></p></div>
+      <div class="panel"><h2>GPU computers</h2>
+        <p class="muted" id="rigLook">–</p>
+        <div class="rows" id="rigHosts"></div>
+        <div class="result-actions"><button class="small" id="rigCheck">Look again</button></div>
+      </div>
+      <div class="panel"><h2>Network</h2><div class="rows" id="rigNet"></div></div>
+      <div class="panel"><h2>Checks</h2><div class="rows" id="rigChecks"></div>
+        <div class="result-actions"><button class="small" id="rigSelftest">Run the self-test</button><button class="small" id="rigSpeak">Say a test sentence</button></div>
+      </div>
+    </div>
+    <details class="panel rig-ssh" id="rigSsh">
+      <summary><h2>Set up SSH on a new GPU computer</h2></summary>
+      <p class="muted">Once per computer. On that computer, open PowerShell as administrator (Start, type PowerShell, right-click Windows PowerShell, Run as administrator), paste these lines and press Enter. They switch on its OpenSSH Server (Windows fetches it from Windows Update when it is missing, a few MB), let SSH through its firewall on every network type, and add this laptop's key, so the kit logs in with the key alone and no password is kept anywhere. The last line they print names the computer and its Windows user; then press Check SSH and GPU above.</p>
+      <pre class="log rig-block" id="rigBlock">–</pre>
+      <div class="result-actions"><button class="small" id="rigCopy">Copy the lines</button></div>
+    </details>
+  </section>
+</main>
+
+<canvas id="stage" aria-hidden="true"></canvas>
+<div class="toast" id="toast" role="status" hidden></div>
+<script type="module" src="/app.js"></script>
+</body>
+</html>
